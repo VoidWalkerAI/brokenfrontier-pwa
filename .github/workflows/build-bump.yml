@@ -4,22 +4,55 @@ on:
   push:
     branches:
       - main
+  pull_request:
+
+permissions:
+  contents: read
 
 jobs:
-  bump:
+  validate:
     runs-on: ubuntu-24.04
-
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Increment build
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check build bump behavior
+        run: python3 -m unittest discover -s tests -v
+      - name: Validate current version markers without writing
+        run: python3 tools/bump_build.py --check
+      - name: Check JavaScript and manifest syntax
         run: |
-          CURRENT=$(grep -oP 'window.BF_BUILD\s*=\s*"\K[0-9]+' index.html)
-          NEXT=$((CURRENT + 1))
-          sed -i "s/window.BF_BUILD = \"$CURRENT\"/window.BF_BUILD = \"$NEXT\"/" index.html
-          sed -i "s/const BUILD = \"$CURRENT\"/const BUILD = \"$NEXT\"/" service-worker.js
+          set -euo pipefail
+          for file in *.js; do node --check "$file"; done
+          python3 -c 'import json; json.load(open("manifest.json", encoding="utf-8"))'
+
+  bump:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: brokenfrontier-build-bump-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Increment build and service-worker cache
+        run: |
+          set -euo pipefail
+          python3 tools/bump_build.py
+          NEXT=$(grep -oP 'window.BF_BUILD\s*=\s*"\K[0-9]+' index.html)
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add .
+          git add -- index.html service-worker.js
           git commit -m "Auto bump build to $NEXT"
-          git push
+          git push origin HEAD:main
