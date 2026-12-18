@@ -1,0 +1,8 @@
+name = "brokenfrontier-pwa"
+compatibility_date = "2026-12-16"
+
+[build]
+command = "node tools/build-site.mjs"
+
+[assets]
+directory = "./dist"
