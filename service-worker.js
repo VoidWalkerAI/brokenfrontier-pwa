@@ -1,6 +1,6 @@
 /* ============================================================
    🪨 CAVECODE — LOCKED BLOCK
-   BROKEN FRONTIER RPG — SERVICE WORKER v56
+   BROKEN FRONTIER RPG — SERVICE WORKER v57
 
    PURPOSE:
    Keep the PWA installable/offline-friendly while preferring fresh
@@ -11,7 +11,7 @@
    now load through the private IPC Worker rather than browser scenes.
    ============================================================ */
 
-const CACHE_NAME = "brokenfrontier-cache-v56";
+const CACHE_NAME = "brokenfrontier-cache-v57";
 
 const CORE = [
   "./",
