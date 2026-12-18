@@ -26,6 +26,8 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Validate current version markers without writing
         run: python3 tools/bump_build.py --check
+      - name: Stage public website assets
+        run: node tools/build-site.mjs
       - name: Check JavaScript and manifest syntax
         run: |
           set -euo pipefail
